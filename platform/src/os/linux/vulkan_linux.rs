@@ -8,16 +8,12 @@ use crate::{
     thread::{to_ui_bounded, TaskHandle, ThreadOptions, ThreadSpawner, ToUIReceiver, ToUISender},
 };
 #[cfg(linux_direct)]
-use std::fs::File;
-use std::num::NonZeroUsize;
-use std::os::fd::AsRawFd;
-use std::path::Path;
-use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
-use std::sync::atomic::Ordering;
-use std::sync::Arc;
-use crate::browser_time::Duration;
-use crate::browser_time::Instant;
+use std::{
+    fs::File, num::NonZeroUsize, os::fd::AsRawFd, path::{Path, PathBuf},
+    sync::{atomic::{AtomicBool, Ordering}, Arc},
+};
+#[cfg(linux_direct)]
+use crate::browser_time::{Duration, Instant};
 
 /// Inactive windows own their WSI resources, while drawing uses the selected
 /// window's resources in CxVulkan. Geometry, textures and pipelines stay shared.

@@ -24,6 +24,7 @@ use std::sync::mpsc::channel;
 use std::sync::mpsc::Receiver;
 use std::sync::mpsc::RecvTimeoutError;
 use std::sync::mpsc::Sender;
+#[cfg(any(test, all(target_arch = "wasm32", target_feature = "atomics")))]
 use std::sync::mpsc::TryRecvError;
 use std::sync::Mutex;
 use crate::browser_time::Duration;
