@@ -27,6 +27,10 @@ mod shared_bytes;
 
 #[cfg(target_os = "android")]
 pub mod android_services;
+#[cfg(target_os = "android")]
+pub mod android_capture;
+#[cfg(all(target_os = "linux", use_vulkan, not(gpusim), not(linux_direct)))]
+pub mod native_offscreen;
 pub mod action;
 pub mod game_input;
 pub mod frame_trace;

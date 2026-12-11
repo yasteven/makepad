@@ -361,6 +361,8 @@ pub enum CxOsOp {
     HideClipboardActions,
     #[cfg(target_os = "android")]
     AndroidDeviceService { request_id: u64, operation: i32, text: String },
+    #[cfg(target_os = "android")]
+    AndroidScreenCapture { request_id: u64, options: Option<crate::android_capture::DeviceScreenOptions> },
     CopyToClipboard(String),
     SetPrimarySelection(String),
     ShowSelectionHandles {
@@ -530,6 +532,8 @@ impl std::fmt::Debug for CxOsOp {
             Self::HideClipboardActions => write!(f, "HideClipboardActions"),
             #[cfg(target_os = "android")]
             Self::AndroidDeviceService { .. } => write!(f, "AndroidDeviceService"),
+            #[cfg(target_os = "android")]
+            Self::AndroidScreenCapture { .. } => write!(f, "AndroidScreenCapture"),
             Self::CopyToClipboard(..) => write!(f, "CopyToClipboard"),
             Self::SetPrimarySelection(..) => write!(f, "SetPrimarySelection"),
             Self::ShowSelectionHandles { .. } => write!(f, "ShowSelectionHandles"),

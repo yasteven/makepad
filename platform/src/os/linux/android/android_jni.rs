@@ -2490,6 +2490,69 @@ pub unsafe fn read_document_bytes(uri: &str, max_bytes: u64) -> Result<Vec<u8>, 
 
 // Request-correlated device services use UTF-16 JNI strings so non-BMP text and
 // embedded NULs round-trip without modified-UTF-8 truncation or panics.
+pub unsafe fn to_java_screen_capture(request_id: u64, options: Option<crate::android_capture::DeviceScreenOptions>) -> Result<(), String> {
+    let env = attach_jni_env();
+    let activity = get_activity();
+    if activity.is_null() { return Err("Android activity is unavailable".into()); }
+    let class = ((**env).GetObjectClass.unwrap())(env, activity);
+    if class.is_null() {
+        if ((**env).ExceptionCheck.unwrap())(env) != 0 { ((**env).ExceptionClear.unwrap())(env); }
+        return Err("Android activity class is unavailable".into());
+    }
+    let method = ((**env).GetMethodID.unwrap())(env, class,
+        b"requestScreenCapture\0".as_ptr() as _, b"(JIII)V\0".as_ptr() as _);
+    ((**env).DeleteLocalRef.unwrap())(env, class);
+    if method.is_null() {
+        if ((**env).ExceptionCheck.unwrap())(env) != 0 { ((**env).ExceptionClear.unwrap())(env); }
+        return Err("Android screen-capture bridge is unavailable".into());
+    }
+    let (width, height, fps) = options.map(|o| (o.max_width as i32, o.max_height as i32, o.max_fps as i32)).unwrap_or((0, 0, 0));
+    ((**env).CallVoidMethod.unwrap())(env, activity, method, request_id as i64, width, height, fps);
+    if ((**env).ExceptionCheck.unwrap())(env) != 0 {
+        ((**env).ExceptionClear.unwrap())(env);
+        return Err("Android screen-capture request failed".into());
+    }
+    Ok(())
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn Java_dev_makepad_android_MakepadNative_onScreenCaptureState(
+    env: *mut jni_sys::JNIEnv, _class: jni_sys::jclass,
+    request_id: jni_sys::jlong, state: jni_sys::jint, error: jni_sys::jstring,
+) {
+    use crate::android_capture::{status, DeviceScreenState};
+    let state = match state {
+        0 => DeviceScreenState::Started,
+        1 => DeviceScreenState::Stopped,
+        2 => DeviceScreenState::Denied,
+        _ => DeviceScreenState::Failed(if error.is_null() { "Device screen capture failed".into() }
+            else { jstring_to_string(env, error).chars().take(512).collect() }),
+    };
+    status(request_id as u64, state);
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn Java_dev_makepad_android_MakepadNative_onScreenCaptureFrame(
+    env: *mut jni_sys::JNIEnv, _class: jni_sys::jclass,
+    request_id: jni_sys::jlong, width: jni_sys::jint, height: jni_sys::jint,
+    time_ns: jni_sys::jlong, row_stride: jni_sys::jint, buffer: jni_sys::jobject,
+) {
+    use crate::android_capture::{accepts_frame, receive_frame, DeviceScreenFrame};
+    if request_id <= 0 || !accepts_frame(request_id as u64) || !(1..=1920).contains(&width)
+        || !(1..=1920).contains(&height) || row_stride < width * 4 || buffer.is_null() { return; }
+    let address = ((**env).GetDirectBufferAddress.unwrap())(env, buffer) as *const u8;
+    let capacity = ((**env).GetDirectBufferCapacity.unwrap())(env, buffer);
+    let row = width as usize * 4;
+    let Some(required) = (height as usize - 1).checked_mul(row_stride as usize).and_then(|n| n.checked_add(row)) else { return; };
+    if address.is_null() || capacity < 0 || required as u64 > capacity as u64 { return; }
+    let mut rgba = vec![0u8; row * height as usize];
+    for y in 0..height as usize {
+        std::ptr::copy_nonoverlapping(address.add(y * row_stride as usize), rgba.as_mut_ptr().add(y * row), row);
+    }
+    receive_frame(DeviceScreenFrame { request_id: request_id as u64, width: width as u32,
+        height: height as u32, time_ns: time_ns.max(0) as u64, rgba });
+}
+
 pub unsafe fn to_java_device_service(request_id: u64, operation: i32, text: &str) -> Result<(), String> {
     let env = attach_jni_env();
     let units: Vec<u16> = text.encode_utf16().collect();

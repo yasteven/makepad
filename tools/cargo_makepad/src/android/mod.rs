@@ -103,6 +103,8 @@ impl AndroidVariant {
                         <category android:name="android.intent.category.LAUNCHER" />
                     </intent-filter>
                     </activity>
+                <service android:name="dev.makepad.android.MakepadScreenCaptureService"
+                    android:exported="false" android:foregroundServiceType="mediaProjection" />
                 </application>
                 <uses-sdk android:minSdkVersion="{sdk_version}" android:targetSdkVersion="{target_sdk_version}" />
                 <uses-feature android:glEsVersion="0x00020000" android:required="true"/>
@@ -112,6 +114,8 @@ impl AndroidVariant {
                 <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"  />
                 <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"  />
                 <uses-permission android:name="android.permission.INTERNET" />
+                <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+                <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
                 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
                 <uses-permission android:name="android.permission.BLUETOOTH"/>
                 <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
@@ -157,6 +161,8 @@ impl AndroidVariant {
                 <uses-feature android:name="oculus.software.handtracking" android:required="false"/>
                 <uses-permission android:name="com.oculus.permission.HAND_TRACKING" />
                 <uses-permission android:name="android.permission.INTERNET" />
+                <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+                <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
                 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
                 <uses-permission android:name="android.permission.RECORD_AUDIO"/>
                 <uses-permission android:name="horizonos.permission.HEADSET_CAMERA" />
@@ -213,6 +219,8 @@ impl AndroidVariant {
                             <category android:name="com.oculus.intent.category.VR" />
                         </intent-filter>
                     </activity>
+                <service android:name="dev.makepad.android.MakepadScreenCaptureService"
+                    android:exported="false" android:foregroundServiceType="mediaProjection" />
                 </application>
 
                 <queries>
@@ -264,6 +272,8 @@ Self::Quest=>format!(r#"<?xml version="1.0" encoding="utf-8"?>
     <uses-feature android:name="oculus.software.handtracking" android:required="false"/>
     <uses-permission android:name="com.oculus.permission.HAND_TRACKING" />
     <uses-permission android:name="android.permission.INTERNET" />
+                <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+                <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="org.khronos.openxr.permission.OPENXR" />
     <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />
@@ -304,7 +314,9 @@ Self::Quest=>format!(r#"<?xml version="1.0" encoding="utf-8"?>
     <category android:name="com.oculus.intent.category.VR" />
     </intent-filter>
     </activity>
-    </application>
+    <service android:name="dev.makepad.android.MakepadScreenCaptureService"
+                    android:exported="false" android:foregroundServiceType="mediaProjection" />
+                </application>
 
     <queries>
     <!-- to talk to the broker -->

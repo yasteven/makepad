@@ -4,6 +4,9 @@ import android.view.Surface;
 import android.view.MotionEvent;
 
 public class MakepadNative {
+    public static native void onScreenCaptureState(long requestId, int state, String error);
+    public static native void onScreenCaptureFrame(long requestId, int width, int height,
+        long timeNs, int rowStride, java.nio.ByteBuffer rgba);
     public static native void onDeviceServiceResult(long requestId, int operation, boolean success, String payload);
 
     // belongs to MakepadActivity class

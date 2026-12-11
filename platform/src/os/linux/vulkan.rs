@@ -3,6 +3,11 @@
 #[cfg(target_os = "linux")]
 #[path = "vulkan_linux.rs"]
 mod desktop;
+#[cfg(all(target_os = "linux", not(linux_direct)))]
+#[path = "vulkan_offscreen.rs"]
+mod native_offscreen;
+#[cfg(all(target_os = "linux", not(linux_direct)))]
+pub(crate) use native_offscreen::NativeOffscreenReadback;
 #[cfg(target_os = "linux")]
 #[path = "vulkan_shared.rs"]
 mod shared;

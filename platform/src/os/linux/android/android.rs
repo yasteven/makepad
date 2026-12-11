@@ -2545,6 +2545,11 @@ impl Cx {
                         );
                     }
                 }
+                CxOsOp::AndroidScreenCapture { request_id, options } => {
+                    if let Err(error) = unsafe { android_jni::to_java_screen_capture(request_id, options) } {
+                        crate::android_capture::status(request_id, crate::android_capture::DeviceScreenState::Failed(error));
+                    }
+                }
                 CxOsOp::AndroidDeviceService { request_id, operation, text } => {
                     if let Err(error) = unsafe { android_jni::to_java_device_service(request_id, operation, &text) } {
                         crate::android_services::release_request();

@@ -1034,6 +1034,10 @@ public class MakepadActivity
     // out and are still waiting on; anything else arriving in onActivityResult
     // belongs to somebody else and must be left alone.
     private final HashSet<Integer> mFileDialogRequests = new HashSet<>();
+    private static final int SCREEN_CAPTURE_REQUEST = 65534;
+    private long mScreenCapturePending;
+    private long mScreenCaptureLast;
+    private int mScreenCaptureWidth, mScreenCaptureHeight, mScreenCaptureFps;
 
     // clipboard actions (ActionMode for copy/paste/cut)
     private ActionMode mActionMode;
@@ -1386,6 +1390,10 @@ public class MakepadActivity
 
     @Override
     protected void onDestroy() {
+        if (mScreenCaptureLast != 0) {
+            mScreenCapturePending = 0;
+            MakepadScreenCaptureService.stopForRequest(this, mScreenCaptureLast);
+        }
         unregisterPhysicalKeyboardListener();
         if (mCameraPreviewOverlay != null) {
             for (Long videoId : mCameraPreviewViews.keySet()) {
@@ -1480,6 +1488,25 @@ public class MakepadActivity
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == SCREEN_CAPTURE_REQUEST) {
+            long id = mScreenCapturePending;
+            mScreenCapturePending = 0;
+            if (id == 0) return; // Cancelled while the system picker was open.
+            if (resultCode != RESULT_OK || data == null) {
+                MakepadNative.onScreenCaptureState(id, 2, "Screen sharing permission denied");
+                return;
+            }
+            Intent capture = new Intent(this, MakepadScreenCaptureService.class)
+                .putExtra("request", id).putExtra("width", mScreenCaptureWidth)
+                .putExtra("height", mScreenCaptureHeight).putExtra("fps", mScreenCaptureFps)
+                .putExtra("grant", data);
+            try {
+                MakepadScreenCaptureService.startAfterConsent(this, capture);
+            } catch (RuntimeException error) {
+                MakepadNative.onScreenCaptureState(id, 3, "Cannot start screen sharing service");
+            }
+            return;
+        }
         if (mFileDialogRequests.remove(requestCode)) {
             handleFileDialogResult(requestCode, resultCode, data);
             return;
@@ -1529,6 +1556,37 @@ public class MakepadActivity
             // Permissions are granted at install time on older Android versions
             return 1; // Granted
         }
+    }
+
+    /** Called from the render thread only after a user chose device capture. */
+    public void requestScreenCapture(final long id, final int width, final int height, final int fps) {
+        runOnUiThread(() -> {
+            if (fps == 0) {
+                if (mScreenCapturePending == id) {
+                    mScreenCapturePending = 0;
+                    finishActivity(SCREEN_CAPTURE_REQUEST);
+                }
+                MakepadScreenCaptureService.stopForRequest(this, id);
+                return;
+            }
+            if (isFinishing() || isDestroyed() || mScreenCapturePending != 0) {
+                MakepadNative.onScreenCaptureState(id, 3, "Screen capture activity is unavailable or busy");
+                return;
+            }
+            mScreenCapturePending = id;
+            mScreenCaptureLast = id;
+            mScreenCaptureWidth = width;
+            mScreenCaptureHeight = height;
+            mScreenCaptureFps = fps;
+            try {
+                android.media.projection.MediaProjectionManager manager =
+                    (android.media.projection.MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
+                startActivityForResult(manager.createScreenCaptureIntent(), SCREEN_CAPTURE_REQUEST);
+            } catch (RuntimeException error) {
+                mScreenCapturePending = 0;
+                MakepadNative.onScreenCaptureState(id, 3, "Cannot open Android screen sharing picker");
+            }
+        });
     }
 
     public void requestPermission(String permission, int requestId) {
@@ -1591,6 +1649,7 @@ public class MakepadActivity
             @Override
             public void run() {
                 try {
+                    if (requestCode == SCREEN_CAPTURE_REQUEST) throw new IllegalArgumentException("Reserved screen-capture request code");
                     Intent intent;
                     if (kind == 2) {
                         intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
