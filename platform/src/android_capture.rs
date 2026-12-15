@@ -11,7 +11,7 @@ static ACTIVE: AtomicU64 = AtomicU64::new(0);
 static LAST_REQUEST: AtomicU64 = AtomicU64::new(0);
 static STOPPING: AtomicBool = AtomicBool::new(false);
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DeviceScreenOptions {
     pub max_width: u32,
     pub max_height: u32,
